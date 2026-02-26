@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>施設側 検査選択画面</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --c1: #0d7a6b;   /* 簡易問診: teal */
+  --c2: #c95f1a;   /* 長谷川式: warm orange */
+  --c3: #4355c2;   /* MMSE: indigo */
+  --c4: #217a4b;   /* MoCA-J: forest green */
+  --bg: #f2f5f7;
+  --surface: #ffffff;
+  --text: #12202b;
+  --muted: #7a92a2;
+  --border: #dde6ec;
+}
+
+body {
+  background: #b8ccd8;
+  background-image: radial-gradient(ellipse at 20% 50%, #a8c0d0 0%, transparent 60%),
+                    radial-gradient(ellipse at 80% 20%, #c8d8e4 0%, transparent 50%);
+  font-family: 'Noto Sans JP', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+}
+
+/* ===== iPAD FRAME ===== */
+.ipad {
+  width: 820px;
+  background: #1c1c1e;
+  border-radius: 44px;
+  padding: 20px;
+  box-shadow:
+    0 40px 100px rgba(0,0,0,0.5),
+    0 0 0 1.5px #3a3a3c,
+    inset 0 0 0 1px rgba(255,255,255,0.07);
+  position: relative;
+}
+
+.ipad::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100px;
+  height: 5px;
+  background: #2c2c2e;
+  border-radius: 3px;
+}
+
+.screen {
+  background: var(--bg);
+  border-radius: 28px;
+  overflow: hidden;
+  height: 580px;
+  position: relative;
+}
+
+/* ===== STATUS BAR ===== */
+.status-bar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  background: rgba(18,32,43,0.92);
+  backdrop-filter: blur(8px);
+  padding: 7px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: rgba(255,255,255,0.9);
+  font-family: 'Outfit', sans-serif;
+  font-size: 12px;
+}
+
+.sb-time { font-weight: 700; font-size: 13px; }
+.sb-facility { font-size: 11px; color: rgba(255,255,255,0.55); letter-spacing: 0.06em; }
+.sb-icons { display: flex; gap: 7px; align-items: center; opacity: 0.7; }
+
+/* ===== VIEWS ===== */
+.view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: 32px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  transform: translateX(30px);
+}
+
+.view.active {
+  opacity: 1;
+  pointer-events: all;
+  transform: translateX(0);
+}
+
+.view.slide-out {
+  opacity: 0;
+  transform: translateX(-40px);
+}
+
+/* ===== VIEW 1: HOME / EXAM SELECT ===== */
+#view-home {
+  background: linear-gradient(160deg, #0f2535 0%, #1a3a50 50%, #0f2535 100%);
+}
+
+.home-header {
+  padding: 22px 36px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.home-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo-mark {
+  width: 42px;
+  height: 42px;
+  background: linear-gradient(135deg, #00d4a8, #0097a7);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(0,212,168,0.35);
+}
+
+.logo-mark svg { width: 24px; height: 24px; }
+
+.logo-text { }
+.logo-name {
+  font-family: 'Outfit', sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  color: white;
+  letter-spacing: 0.02em;
+}
+.logo-sub {
+  font-size: 10px;
+  color: rgba(255,255,255,0.45);
+  letter-spacing: 0.1em;
+  font-weight: 300;
+}
+
+.home-date {
+  text-align: right;
+  color: rgba(255,255,255,0.5);
+  font-size: 11px;
+  line-height: 1.7;
+}
+.home-date strong { color: rgba(255,255,255,0.85); font-size: 13px; }
+
+/* Instruction */
+.home-instruction {
+  text-align: center;
+  padding: 8px 0 18px;
+}
+.home-instruction p {
+  font-size: 12px;
+  color: rgba(255,255,255,0.45);
+  letter-spacing: 0.06em;
+}
+.home-instruction strong {
+  font-size: 15px;
+  color: rgba(255,255,255,0.85);
+  font-weight: 600;
+  display: block;
+  margin-top: 2px;
+}
+
+/* Exam Cards Grid */
+.exam-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  padding: 0 30px 20px;
+  flex: 1;
+}
+
+.exam-btn {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.10);
+  border-radius: 22px;
+  padding: 22px 24px;
+  cursor: pointer;
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  backdrop-filter: blur(6px);
+}
+
+.exam-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.exam-btn:hover {
+  transform: translateY(-3px) scale(1.01);
+  background: rgba(255,255,255,0.09);
+  border-color: rgba(255,255,255,0.20);
+}
+.exam-btn:hover::before { opacity: 1; }
+
+.exam-btn:active { transform: scale(0.98); }
+
+/* Color strips per card */
+.exam-btn.c1 { border-top: 3px solid #00d4a8; }
+.exam-btn.c2 { border-top: 3px solid #ffab5e; }
+.exam-btn.c3 { border-top: 3px solid #7c91ff; }
+.exam-btn.c4 { border-top: 3px solid #5ccea4; }
+
+.exam-btn.c1::before { background: radial-gradient(ellipse at top left, rgba(0,212,168,0.12), transparent 70%); }
+.exam-btn.c2::before { background: radial-gradient(ellipse at top left, rgba(255,171,94,0.12), transparent 70%); }
+.exam-btn.c3::before { background: radial-gradient(ellipse at top left, rgba(124,145,255,0.12), transparent 70%); }
+.exam-btn.c4::before { background: radial-gradient(ellipse at top left, rgba(92,206,164,0.12), transparent 70%); }
+
+.exam-btn-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  margin-bottom: 4px;
+}
+
+.c1 .exam-btn-icon { background: rgba(0,212,168,0.18); }
+.c2 .exam-btn-icon { background: rgba(255,171,94,0.18); }
+.c3 .exam-btn-icon { background: rgba(124,145,255,0.18); }
+.c4 .exam-btn-icon { background: rgba(92,206,164,0.18); }
+
+.exam-btn-genre {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 1px;
+}
+.c1 .exam-btn-genre { color: #00d4a8; }
+.c2 .exam-btn-genre { color: #ffab5e; }
+.c3 .exam-btn-genre { color: #7c91ff; }
+.c4 .exam-btn-genre { color: #5ccea4; }
+
+.exam-btn-name {
+  font-family: 'Outfit', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: white;
+  letter-spacing: 0.01em;
+}
+
+.exam-btn-service {
+  font-size: 11px;
+  color: rgba(255,255,255,0.4);
+  font-weight: 400;
+  margin-top: 2px;
+}
+
+.exam-btn-desc {
+  font-size: 10px;
+  color: rgba(255,255,255,0.35);
+  line-height: 1.5;
+  margin-top: auto;
+}
+
+.exam-btn-arrow {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255,255,255,0.5);
+  font-size: 13px;
+  transition: background 0.2s, color 0.2s;
+}
+.exam-btn:hover .exam-btn-arrow {
+  background: rgba(255,255,255,0.18);
+  color: white;
+}
+
+/* Home footer */
+.home-footer {
+  padding: 10px 30px 14px;
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+}
+.home-footer-item {
+  font-size: 10px;
+  color: rgba(255,255,255,0.3);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.home-footer-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+}
+
+
+/* ===== VIEW 2: EXAM LOADING / LAUNCH ===== */
+#view-launch {
+  background: linear-gradient(160deg, #0a1e2b 0%, #102030 100%);
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+}
+
+.launch-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 0 40px;
+  text-align: center;
+}
+
+.launch-icon {
+  width: 80px;
+  height: 80px;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  animation: iconPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes iconPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+  50% { transform: scale(1.05); box-shadow: 0 12px 40px rgba(0,0,0,0.4); }
+}
+
+.launch-genre {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: -8px;
+}
+
+.launch-name {
+  font-family: 'Outfit', sans-serif;
+  font-size: 32px;
+  font-weight: 800;
+  color: white;
+  letter-spacing: -0.01em;
+}
+
+.launch-service {
+  font-size: 13px;
+  color: rgba(255,255,255,0.45);
+  margin-top: -8px;
+}
+
+.launch-divider {
+  width: 40px;
+  height: 2px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 1px;
+}
+
+.launch-desc {
+  font-size: 12px;
+  color: rgba(255,255,255,0.4);
+  line-height: 1.7;
+  max-width: 340px;
+}
+
+/* Progress Bar */
+.launch-progress-wrap {
+  width: 220px;
+}
+.launch-progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: rgba(255,255,255,0.35);
+  margin-bottom: 6px;
+}
+.launch-progress-bg {
+  height: 4px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.launch-progress-fill {
+  height: 100%;
+  border-radius: 2px;
+  width: 0%;
+  transition: width 0.1s linear;
+}
+
+/* Start / Back buttons */
+.launch-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.btn-back {
+  padding: 10px 22px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.15);
+  background: transparent;
+  color: rgba(255,255,255,0.5);
+  font-size: 12px;
+  font-family: 'Noto Sans JP', sans-serif;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-back:hover { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.8); }
+
+.btn-start {
+  padding: 10px 28px;
+  border-radius: 12px;
+  border: none;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: 'Noto Sans JP', sans-serif;
+  color: white;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.04em;
+}
+.btn-start:hover { transform: translateY(-1px); filter: brightness(1.1); }
+.btn-start:active { transform: scale(0.97); }
+
+
+/* ===== VIEW 3: MOCK EXAM SCREEN ===== */
+#view-exam {
+  background: #f6f9fb;
+}
+
+.exam-topbar {
+  background: white;
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e4ecf0;
+  box-shadow: 0 1px 8px rgba(0,0,0,0.05);
+}
+
+.exam-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.btn-exit {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid #dde6ec;
+  background: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #7a92a2;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+.btn-exit:hover { background: #f0f4f7; color: var(--text); }
+
+.exam-topbar-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+.exam-topbar-service {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.exam-progress-bar {
+  flex: 1;
+  margin: 0 24px;
+  height: 5px;
+  background: #e4ecf0;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.exam-progress-fill {
+  height: 100%;
+  width: 33%;
+  border-radius: 3px;
+}
+
+.exam-step {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.exam-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 40px;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.exam-question-card {
+  background: white;
+  border-radius: 20px;
+  padding: 28px 32px;
+  width: 100%;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.07);
+}
+
+.q-step-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  margin-bottom: 12px;
+}
+
+.q-question {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.4;
+  margin-bottom: 20px;
+}
+
+.q-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.q-option {
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-weight: 500;
+  transition: all 0.15s;
+  text-align: left;
+}
+.q-option:hover { border-color: #9ab8cc; background: white; }
+.q-option.selected { background: white; color: white; font-weight: 700; border-color: transparent; }
+
+.exam-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.btn-nav-prev {
+  padding: 9px 20px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: white;
+  color: var(--muted);
+  font-size: 12px;
+  font-family: 'Noto Sans JP', sans-serif;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-nav-prev:hover { background: var(--bg); color: var(--text); }
+
+.btn-nav-next {
+  padding: 9px 28px;
+  border-radius: 10px;
+  border: none;
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: 'Noto Sans JP', sans-serif;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.04em;
+}
+.btn-nav-next:hover { transform: translateY(-1px); filter: brightness(1.1); }
+
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.exam-btn {
+  animation: fadeInUp 0.4s ease both;
+}
+.exam-btn:nth-child(1) { animation-delay: 0.05s; }
+.exam-btn:nth-child(2) { animation-delay: 0.12s; }
+.exam-btn:nth-child(3) { animation-delay: 0.19s; }
+.exam-btn:nth-child(4) { animation-delay: 0.26s; }
+
+</style>
+</head>
+<body>
+
+<div class="ipad">
+  <div class="screen">
+
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <span class="sb-time">9:41</span>
+      <span class="sb-facility">山田クリニック</span>
+      <div class="sb-icons">
+        <svg width="14" height="11" viewBox="0 0 14 11" fill="none">
+          <rect x="0" y="5" width="2.5" height="6" fill="white" rx="1"/>
+          <rect x="4" y="3.5" width="2.5" height="7.5" fill="white" rx="1"/>
+          <rect x="8" y="1.5" width="2.5" height="9.5" fill="white" rx="1"/>
+          <rect x="12" y="0" width="2" height="11" fill="white" fill-opacity="0.35" rx="1"/>
+        </svg>
+        <svg width="14" height="10" viewBox="0 0 14 10" fill="none">
+          <path d="M7 2C4 2 1.5 4 1 7" stroke="white" stroke-opacity="0.45" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+          <path d="M7 4C5 4 3.2 5.5 3 7" stroke="white" stroke-opacity="0.7" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+          <path d="M7 6C6 6 5 6.8 5 7" stroke="white" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+          <circle cx="7" cy="9" r="1" fill="white"/>
+        </svg>
+        <div style="width:20px;height:10px;border:1.5px solid rgba(255,255,255,0.55);border-radius:3px;display:flex;align-items:center;padding:1.5px;position:relative;">
+          <div style="background:#4cd964;border-radius:1.5px;height:100%;width:72%;"></div>
+          <div style="position:absolute;right:-4px;width:2.5px;height:5px;background:rgba(255,255,255,0.45);border-radius:0 1px 1px 0;"></div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ======== VIEW 1: HOME ======== -->
+    <div class="view active" id="view-home">
+
+      <div class="home-header">
+        <div class="home-logo">
+          <div class="logo-mark">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 3C8.13 3 5 6.13 5 10c0 3.07 1.9 5.73 4.62 6.9L9 20h6l-.62-3.1C17.1 15.73 19 13.07 19 10c0-3.87-3.13-7-7-7z" fill="white" fill-opacity="0.9"/>
+              <path d="M10 20h4v1.2A.8.8 0 0113.2 22h-2.4a.8.8 0 01-.8-.8V20z" fill="white" fill-opacity="0.6"/>
+              <circle cx="12" cy="10" r="3" fill="rgba(10,40,55,0.4)"/>
+            </svg>
+          </div>
+          <div class="logo-text">
+            <div class="logo-name">CogniScan</div>
+            <div class="logo-sub">認知症デジタル検査プラットフォーム</div>
+          </div>
+        </div>
+        <div class="home-date">
+          <strong>2025年2月26日（水）</strong><br>
+          担当：山田 太郎 Dr.
+        </div>
+      </div>
+
+      <div class="home-instruction">
+        <p>実施する検査を選択してください</p>
+        <strong>検査メニュー</strong>
+      </div>
+
+      <div class="exam-grid">
+
+        <div class="exam-btn c1" onclick="goLaunch('簡易問診', 'メルポWEB問診', 'c1', '🩺', '患者の自覚症状や日常生活の変化をデジタル問診票で収集します。所要時間の目安は約5〜10分です。', '#00d4a8')">
+          <div class="exam-btn-icon">🩺</div>
+          <div class="exam-btn-genre">簡易問診</div>
+          <div class="exam-btn-name">メルポ<br>WEB問診</div>
+          <div class="exam-btn-service">by メルポ</div>
+          <div class="exam-btn-desc">自覚症状・生活変化の<br>デジタル問診</div>
+          <div class="exam-btn-arrow">›</div>
+        </div>
+
+        <div class="exam-btn c2" onclick="goLaunch('長谷川式認知症スケール', 'ExaMD', 'c2', '📝', '改訂長谷川式簡易知能評価スケール（HDS-R）を実施します。30点満点で認知機能を評価します。所要時間：約10〜15分。', '#ffab5e')">
+          <div class="exam-btn-icon">📝</div>
+          <div class="exam-btn-genre">長谷川式</div>
+          <div class="exam-btn-name">ExaMD</div>
+          <div class="exam-btn-service">by ExaMD Inc.</div>
+          <div class="exam-btn-desc">HDS-R 30点満点<br>認知機能スクリーニング</div>
+          <div class="exam-btn-arrow">›</div>
+        </div>
+
+        <div class="exam-btn c3" onclick="goLaunch('MMSE', 'ミレボ', 'c3', '🧠', 'Mini-Mental State Examination（MMSE）を実施します。30点満点・11項目で認知機能を総合評価します。所要時間：約10〜15分。', '#7c91ff')">
+          <div class="exam-btn-icon">🧠</div>
+          <div class="exam-btn-genre">MMSE</div>
+          <div class="exam-btn-name">ミレボ</div>
+          <div class="exam-btn-service">by ミレボ</div>
+          <div class="exam-btn-desc">MMSE 30点満点<br>11項目 総合認知評価</div>
+          <div class="exam-btn-arrow">›</div>
+        </div>
+
+        <div class="exam-btn c4" onclick="goLaunch('MoCA-J', 'MoCA-Solo', 'c4', '🔬', 'Montreal Cognitive Assessment（日本語版）を実施します。軽度認知障害（MCI）の早期発見に優れた30点満点の評価ツールです。', '#5ccea4')">
+          <div class="exam-btn-icon">🔬</div>
+          <div class="exam-btn-genre">MoCA-J</div>
+          <div class="exam-btn-name">MoCA-Solo</div>
+          <div class="exam-btn-service">by MoCA-Solo</div>
+          <div class="exam-btn-desc">MCI早期発見に特化<br>MoCA 30点満点</div>
+          <div class="exam-btn-arrow">›</div>
+        </div>
+
+      </div>
+
+      <div class="home-footer">
+        <div class="home-footer-item"><div class="home-footer-dot"></div>今月の実施: 115回</div>
+        <div class="home-footer-item"><div class="home-footer-dot"></div>最終更新: 本日 09:30</div>
+        <div class="home-footer-item"><div class="home-footer-dot"></div>ver 2.4.1</div>
+      </div>
+
+    </div>
+
+
+    <!-- ======== VIEW 2: LAUNCH ======== -->
+    <div class="view" id="view-launch">
+      <div class="launch-inner">
+        <div class="launch-icon" id="launch-icon"></div>
+        <div class="launch-genre" id="launch-genre"></div>
+        <div class="launch-name" id="launch-name"></div>
+        <div class="launch-service" id="launch-service"></div>
+        <div class="launch-divider"></div>
+        <div class="launch-desc" id="launch-desc"></div>
+        <div class="launch-progress-wrap">
+          <div class="launch-progress-label">
+            <span>起動中...</span>
+            <span id="launch-pct">0%</span>
+          </div>
+          <div class="launch-progress-bg">
+            <div class="launch-progress-fill" id="launch-bar"></div>
+          </div>
+        </div>
+        <div class="launch-actions">
+          <button class="btn-back" onclick="goHome()">← 戻る</button>
+          <button class="btn-start" id="launch-start-btn" onclick="goExam()" style="opacity:0.4;pointer-events:none;">検査を開始</button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ======== VIEW 3: EXAM ======== -->
+    <div class="view" id="view-exam">
+
+      <div class="exam-topbar">
+        <div class="exam-topbar-left">
+          <button class="btn-exit" onclick="goHome()">✕</button>
+          <div>
+            <div class="exam-topbar-name" id="exam-name"></div>
+            <div class="exam-topbar-service" id="exam-service"></div>
+          </div>
+        </div>
+        <div class="exam-progress-bar">
+          <div class="exam-progress-fill" id="exam-prog-fill"></div>
+        </div>
+        <div class="exam-step" id="exam-step">設問 1 / 3</div>
+      </div>
+
+      <div class="exam-body">
+        <div class="exam-question-card">
+          <div class="q-step-badge" id="q-badge">STEP 1</div>
+          <div class="q-question" id="q-question"></div>
+          <div class="q-options" id="q-options"></div>
+        </div>
+        <div class="exam-nav">
+          <button class="btn-nav-prev" onclick="prevQ()">← 前の設問</button>
+          <button class="btn-nav-next" id="btn-next" onclick="nextQ()">次の設問 →</button>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+
+<script>
+// ===== DATA =====
+const examData = {
+  c1: {
+    genre: '簡易問診',
+    name: 'メルポWEB問診',
+    service: 'by メルポ',
+    color: '#00d4a8',
+    questions: [
+      {
+        q: 'この1ヶ月で、物の名前がすぐに出てこないことがありましたか？',
+        opts: ['ほとんどない', '月に1〜2回', '週に数回', 'ほぼ毎日']
+      },
+      {
+        q: '最近、同じことを繰り返し話したり、聞いたりすることがありますか？',
+        opts: ['ない', '少しある', 'ときどきある', 'よくある']
+      },
+      {
+        q: '日常の家事や仕事の段取りが難しくなったと感じますか？',
+        opts: ['まったくない', 'あまりない', 'ときどきある', 'かなりある']
+      }
+    ]
+  },
+  c2: {
+    genre: '長谷川式（HDS-R）',
+    name: 'ExaMD',
+    service: 'by ExaMD Inc.',
+    color: '#ffab5e',
+    questions: [
+      {
+        q: 'お歳はおいくつですか？（2年以内の誤差は正解）',
+        opts: ['正答', '不正答', '未回答', '中断']
+      },
+      {
+        q: '今日は何年の何月何日ですか？何曜日ですか？',
+        opts: ['4問全正答', '3問正答', '2問以下', '未回答']
+      },
+      {
+        q: '私たちがいる場所はどこですか？',
+        opts: ['正答（自発）', '正答（ヒントあり）', '不正答', '未回答']
+      }
+    ]
+  },
+  c3: {
+    genre: 'MMSE',
+    name: 'ミレボ',
+    service: 'by ミレボ',
+    color: '#7c91ff',
+    questions: [
+      {
+        q: '今年は何年ですか？また、今の季節は何ですか？',
+        opts: ['両方正答 (2点)', '片方正答 (1点)', '両方不正答 (0点)', '未回答']
+      },
+      {
+        q: '今日は何月何日ですか？何曜日ですか？',
+        opts: ['3問全正答', '2問正答', '1問正答', '全不正答']
+      },
+      {
+        q: 'これから言う3つの言葉を繰り返してください。「桜、猫、電車」',
+        opts: ['3語全正答', '2語正答', '1語正答', '全不正答']
+      }
+    ]
+  },
+  c4: {
+    genre: 'MoCA-J',
+    name: 'MoCA-Solo',
+    service: 'by MoCA-Solo',
+    color: '#5ccea4',
+    questions: [
+      {
+        q: '【交互接続】A→1→B→2→C→3 の順に線を引いてください。',
+        opts: ['正答 (1点)', '誤答 (0点)', 'ヒント後正答', '未実施']
+      },
+      {
+        q: '【図形模写】下の立方体を正確に模写してください。',
+        opts: ['完全正答 (1点)', '部分的に正答', '誤答 (0点)', '未実施']
+      },
+      {
+        q: '【時計描画】10時10分の時計を描いてください。',
+        opts: ['3点満点', '2点', '1点', '0点']
+      }
+    ]
+  }
+};
+
+let currentExam = null;
+let currentQ = 0;
+let selected = [null, null, null];
+
+// ===== VIEW TRANSITIONS =====
+function setView(id) {
+  document.querySelectorAll('.view').forEach(v => {
+    if (v.id !== id) {
+      v.classList.remove('active');
+      v.classList.add('slide-out');
+      setTimeout(() => v.classList.remove('slide-out'), 400);
+    }
+  });
+  setTimeout(() => {
+    document.getElementById(id).classList.add('active');
+  }, id === 'view-home' ? 0 : 50);
+}
+
+function goHome() {
+  setView('view-home');
+  currentExam = null;
+  currentQ = 0;
+  selected = [null, null, null];
+}
+
+function goLaunch(genre, name, colorKey, icon, desc, color) {
+  currentExam = colorKey;
+  selected = [null, null, null];
+
+  document.getElementById('launch-icon').textContent = icon;
+  document.getElementById('launch-icon').style.background = `linear-gradient(135deg, ${color}33, ${color}55)`;
+  document.getElementById('launch-icon').style.boxShadow = `0 8px 32px ${color}44`;
+  document.getElementById('launch-genre').textContent = genre;
+  document.getElementById('launch-genre').style.color = color;
+  document.getElementById('launch-name').textContent = name;
+  document.getElementById('launch-service').textContent = examData[colorKey].service;
+  document.getElementById('launch-desc').textContent = desc;
+
+  // Progress fill color
+  document.getElementById('launch-bar').style.background = `linear-gradient(90deg, ${color}aa, ${color})`;
+
+  setView('view-launch');
+  animateProgress(color);
+}
+
+function animateProgress(color) {
+  let pct = 0;
+  const bar = document.getElementById('launch-bar');
+  const pctEl = document.getElementById('launch-pct');
+  const startBtn = document.getElementById('launch-start-btn');
+
+  startBtn.style.opacity = '0.4';
+  startBtn.style.pointerEvents = 'none';
+  startBtn.style.background = color;
+
+  const timer = setInterval(() => {
+    pct += Math.random() * 8 + 4;
+    if (pct >= 100) {
+      pct = 100;
+      clearInterval(timer);
+      pctEl.textContent = '100%';
+      bar.style.width = '100%';
+      setTimeout(() => {
+        startBtn.style.opacity = '1';
+        startBtn.style.pointerEvents = 'all';
+        document.querySelector('.launch-progress-label span').textContent = '起動完了 ✓';
+      }, 300);
+    } else {
+      pctEl.textContent = Math.round(pct) + '%';
+      bar.style.width = pct + '%';
+    }
+  }, 100);
+}
+
+function goExam() {
+  if (!currentExam) return;
+  const d = examData[currentExam];
+  currentQ = 0;
+  selected = [null, null, null];
+
+  document.getElementById('exam-name').textContent = d.name;
+  document.getElementById('exam-service').textContent = d.service;
+  document.getElementById('exam-prog-fill').style.background = `linear-gradient(90deg, ${d.color}99, ${d.color})`;
+  document.getElementById('btn-next').style.background = d.color;
+
+  renderQ();
+  setView('view-exam');
+}
+
+function renderQ() {
+  const d = examData[currentExam];
+  const q = d.questions[currentQ];
+  const total = d.questions.length;
+
+  document.getElementById('q-badge').textContent = `STEP ${currentQ + 1}`;
+  document.getElementById('q-badge').style.background = d.color + '22';
+  document.getElementById('q-badge').style.color = d.color;
+  document.getElementById('q-question').textContent = q.q;
+  document.getElementById('exam-step').textContent = `設問 ${currentQ + 1} / ${total}`;
+  document.getElementById('exam-prog-fill').style.width = `${((currentQ + 1) / total) * 100}%`;
+
+  const optWrap = document.getElementById('q-options');
+  optWrap.innerHTML = '';
+  q.opts.forEach((o, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'q-option' + (selected[currentQ] === i ? ' selected' : '');
+    if (selected[currentQ] === i) {
+      btn.style.background = d.color;
+      btn.style.borderColor = d.color;
+    }
+    btn.textContent = o;
+    btn.onclick = () => selectOpt(i, d.color);
+    optWrap.appendChild(btn);
+  });
+
+  document.getElementById('btn-next').textContent =
+    currentQ === total - 1 ? '検査を終了 ✓' : '次の設問 →';
+}
+
+function selectOpt(idx, color) {
+  selected[currentQ] = idx;
+  document.querySelectorAll('.q-option').forEach((btn, i) => {
+    btn.classList.toggle('selected', i === idx);
+    btn.style.background = i === idx ? color : '';
+    btn.style.borderColor = i === idx ? color : '';
+    btn.style.color = i === idx ? 'white' : '';
+  });
+}
+
+function nextQ() {
+  const total = examData[currentExam].questions.length;
+  if (currentQ < total - 1) {
+    currentQ++;
+    renderQ();
+  } else {
+    goHome();
+  }
+}
+
+function prevQ() {
+  if (currentQ > 0) {
+    currentQ--;
+    renderQ();
+  }
+}
+</script>
+</body>
+</html>
